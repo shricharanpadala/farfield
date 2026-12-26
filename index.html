@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#07080a">
+<title>Farfield · Voyager 1</title>
+<meta name="description" content="Follow Voyager 1, trace the light from a day in your life to nearby stars and watch Earth from orbit.">
+<link rel="icon" type="image/svg+xml" href="mark.svg">
+<link rel="preload" href="fonts/DMSans_400Regular.woff" as="font" type="font/woff" crossorigin>
+<link rel="preload" href="voyager.webp" as="image">
+<link rel="stylesheet" href="style.css">
+<script defer src="icons.js"></script>
+<script defer src="orbit.js"></script>
+<script defer src="app.js"></script>
+<script type="module" src="flight.js"></script>
+</head>
+<body>
+<header class="head">
+  <div class="frame bar">
+    <a class="brand" href="#mission" aria-label="Farfield home"><img src="mark.svg" width="46" height="43" alt="">FARFIELD</a>
+    <nav aria-label="Experiences">
+      <a href="#mission" aria-current="page">Mission</a>
+      <a href="#light">Your light</a>
+      <a href="#signal">Signal lab</a>
+      <a href="#live"><span class="live-dot"></span>Live Earth</a>
+    </nav>
+    <div class="headtools"><span class="mono utctime"><span id="clock"></span> <em>UTC</em></span><button data-dialog="about" class="plain" aria-label="About Farfield and data sources" title="About & sources"><i data-i="Info"></i></button></div>
+  </div>
+</header>
+<main>
+<section id="mission" class="screen" aria-label="Voyager 1 mission">
+  <div class="frame hero">
+    <div class="intro">
+      <div class="eyebrow"><span class="beacon"></span>Interstellar space</div>
+      <h1>Voyager 1</h1>
+      <div class="measure"><div class="measurement-label">Distance from Earth <button class="inline-info" data-dialog="about" aria-label="How is this estimated?" title="Estimated from an orbital model"><i data-i="Info"></i></button></div>
+        <div class="readout"><span id="range"></span><label class="unitchoice"><select aria-label="Distance units" id="units"><option value="km">km</option><option value="mi">mi</option><option value="au">AU</option></select><i data-i="ChevronDown"></i></label></div>
+      </div>
+      <div class="actions">
+        <a href="#signal" class="btn primary"><i data-i="Radio"></i>Send a signal</a>
+        <a href="#light" class="btn"><i data-i="Sparkles"></i>Trace your light</a>
+      </div>
+    </div>
+    <div class="visual" id="artwork">
+      <div class="spacecraft">
+        <img src="voyager.webp" class="probe" alt="Artist’s impression of Voyager 1 with its large dish, gold foil and instrument booms" fetchpriority="high">
+        <button class="annotation" data-dialog="record" aria-label="Explore the Golden Record">
+          <svg viewBox="0 0 120 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0L50 39H120"/></svg>
+          <span class="pin"></span><span class="callout">Golden Record <i data-i="Plus"></i></span>
+        </button>
+      </div>
+    </div>
+    <section class="viewer" id="viewer" aria-label="Voyager flight simulation" hidden>
+      <div id="skydome"></div>
+      <canvas id="ship" tabindex="0" aria-label="3D Voyager. Drag or use arrow keys to orbit. Use plus and minus to zoom."></canvas>
+      <canvas id="trailmap" hidden aria-label="Voyager’s journey relative to the Sun for the next 365 days"></canvas>
+      <div class="fulltitle"><div class="eyebrow">Flight simulation</div><h2>Voyager 1</h2></div>
+      <button class="record-chip" data-dialog="record" title="The Golden Record"><i data-i="Disc3"></i>Golden Record</button>
+      <div class="flight-label" id="flight-label"></div>
+      <div class="deck">
+        <button class="iconbtn" id="run" aria-label="Pause camera" title="Pause camera"><i data-i="Pause"></i></button>
+        <div id="camera" role="group" aria-label="Simulation mode">
+          <button data-mode="follow" aria-pressed="true">Follow</button>
+          <button data-mode="flyby" aria-pressed="false">Flyby</button>
+          <button data-mode="path" aria-pressed="false">Trajectory</button>
+        </div>
+        <button class="iconbtn" id="reset-camera" aria-label="Reset view" title="Reset view"><i data-i="RotateCcw"></i></button>
+        <button class="iconbtn" id="full" aria-label="Expand flight view" title="Expand flight view"><i data-i="Maximize"></i></button>
+      </div>
+      <div class="path-controls" id="path-controls" hidden>
+        <input id="seek" type="range" min="0" max="365" value="0" step=".1" aria-label="Simulated days from today">
+        <label><select id="rate" aria-label="Simulation speed"><option value="1">1 day/s</option><option value="7">7 days/s</option><option value="15" selected>15 days/s</option></select><i data-i="ChevronDown"></i></label>
+      </div>
+    </section>
+  </div>
+  <div class="frame metrics">
+    <div><div class="metric-title"><i data-i="Timer"></i>Mission elapsed</div><div class="value" id="elapsed"></div></div>
+    <div><div class="metric-title"><i data-i="Gauge"></i>Speed relative to Sun</div><div class="value" id="speed"></div></div>
+    <div><div class="metric-title"><i data-i="Radio"></i>One-way light time</div><div class="value" id="owlt"></div></div>
+    <div><div class="metric-title"><i data-i="Sun"></i>Distance from Sun</div><div class="value" id="solar"></div></div>
+  </div>
+  <div class="frame timeline">
+    <div class="linehead"><h2>Mission timeline</h2><span class="line"></span><button class="meta textbutton" data-dialog="about"><i data-i="Activity"></i>Estimated data</button></div>
+    <div class="events" id="events"></div>
+  </div>
+</section>
+<section id="light" class="screen" aria-label="Your light" hidden>
+  <div class="frame light-grid">
+    <div class="light-details">
+      <div class="eyebrow"><i data-i="Sparkles"></i>Light from Earth</div>
+      <h1>Your light</h1>
+      <p class="subtitle">Pick your birthday or a day you remember. See how far light from Earth has travelled since then.</p>
+      <form class="dateform" id="dateform">
+        <label class="datefield"><i data-i="CalendarDays"></i><input id="date" type="date" required min="1800-01-01" value="1977-09-05" aria-label="Date the light left Earth"></label>
+        <button class="btn primary" id="trace" type="submit"><i data-i="Play"></i>Trace light</button>
+      </form>
+      <div id="presets" class="presets"><button data-day="1977-09-05">Voyager launch</button><button data-day="1990-02-14">Pale Blue Dot</button><button data-day="today">Today</button></div>
+      <div class="distancebox">
+        <div id="lightlabel" class="muted"></div><div class="readout" id="lightdistance"></div>
+        <div class="mono" id="lightkm"></div>
+        <p id="starstory" class="star-story"></p>
+      </div>
+    </div>
+    <div class="skymap" id="skymap" role="group" aria-label="Select a star to compare its distance with the light from your chosen date">
+      <div class="halo one"></div><div class="halo two"></div><div class="halo three"></div>
+      <div id="lightedge"></div><img class="origin" alt="Earth at the centre of an expanding shell of light" src="earth.webp">
+      <div id="stars"></div>
+    </div>
+  </div>
+  <div class="frame star-detail">
+    <div class="star-name"><div class="eyebrow" id="starstatus"></div><label class="pick"><select id="choose" aria-label="Select star"></select><i data-i="ChevronDown"></i></label></div>
+    <div><span class="muted">Distance from Earth</span><div class="value" id="stardist"></div></div>
+    <div><span class="muted">Earth light arriving there now</span><div class="value" id="staryear"></div></div>
+    <div><span class="muted" id="arrivaltext">Your light arrives</span><div class="value" id="stardate"></div></div>
+  </div>
+  <div class="frame lightfoot"><span id="reachsummary" role="status"></span><button data-dialog="lighthelp" class="textbutton meta"><i data-i="Info"></i>How to read this map</button></div>
+</section>
+<section id="signal" class="screen" aria-label="Signal lab" hidden>
+  <div class="frame inner">
+    <div class="eyebrow"><i data-i="Radio"></i>Simulation</div>
+    <h1>Signal lab</h1>
+    <div class="signal-row">
+      <div>
+        <p class="subtitle">How long would a hello take to reach Voyager 1 and come back?</p>
+        <form id="sendform">
+          <label for="message" class="field-label">Message</label>
+          <div class="compose"><input id="message" type="text" value="Hello from Earth" maxlength="80" required autocomplete="off" pattern=".*\S.*"><button class="btn primary" type="submit"><i data-i="Radio"></i>Start simulation</button></div>
+          <p class="meta">Stays in this browser. No radio signal is sent.</p>
+        </form>
+        <div id="sent" hidden><blockquote id="sentmessage"></blockquote><div class="actions"><button id="fast" class="btn primary"><i data-i="Play"></i>Preview in 12s</button><button id="clear" class="btn"><i data-i="RotateCcw"></i>Reset</button></div></div>
+      </div>
+      <div class="countblock"><div class="muted" id="countlabel"></div><div class="readout" id="countdown"></div><div class="meta" id="tripnote"></div></div>
+    </div>
+    <div class="route" id="route" role="img" aria-label="Simulation of a radio signal travelling between Earth and Voyager 1">
+      <img src="earth.webp" class="small-earth" alt=""><div class="wire"><div id="trail"></div><div id="pulse"></div></div><img src="voyager.webp" class="small-voyager" alt="">
+    </div>
+    <div class="schedule" id="schedule"></div>
+    <div class="signalfoot"><p class="meta" id="timehint"></p><button id="zone" class="textbutton"><i data-i="Clock3"></i><span>Use UTC</span></button></div>
+  </div>
+</section>
+<section id="live" class="screen" aria-label="Live Earth" hidden>
+  <div class="frame live-grid">
+    <div class="live-content">
+      <div class="eyebrow"><span class="live-dot"></span>NASA live stream</div>
+      <h1>Live Earth</h1>
+      <p class="subtitle">Watch Earth from the International Space Station. Voyager 1 took its last pictures in 1990.</p>
+      <div class="live-delay">
+        <div class="muted">Light leaving Earth now reaches Voyager 1</div>
+        <div id="fromhere" class="value"></div>
+        <a class="textbutton" href="#signal"><i data-i="Radio"></i>Simulate the journey</a>
+      </div>
+    </div>
+    <div class="player-area">
+      <div id="player"></div>
+      <div class="player-tools"><a class="textbutton" href="https://www.youtube.com/watch?v=1NnJYU17ulc" target="_blank" rel="noopener"><i data-i="CirclePlay"></i>Watch on YouTube</a><a class="textbutton" href="https://www.nasa.gov/live/" target="_blank" rel="noopener">NASA Live</a></div>
+      <p class="meta">The view may go dark during orbital night. NASA sometimes shows labelled recordings when the camera is offline.</p>
+    </div>
+  </div>
+  <div class="frame dsn">
+    <div><h2>Is Earth listening to Voyager 1?</h2><p>Look for <strong>VGR1</strong> on NASA’s live Deep Space Network display. Ground stations track different spacecraft throughout the day.</p></div>
+    <a href="https://eyes.nasa.gov/apps/dsn-now/dsn.html" target="_blank" rel="noopener" class="btn"><i data-i="SatelliteDish"></i>Open DSN Now</a>
+  </div>
+</section>
+</main>
+<dialog id="modal" aria-labelledby="dtitle"><button class="close plain" aria-label="Close"><i data-i="X"></i></button><div id="modalcontent"></div></dialog>
+<noscript>Enable JavaScript to run the flight model and explore the mission.</noscript>
+</body>
+</html>
